@@ -1,10 +1,22 @@
 import os
+import sqlite3
 
 from flask import Flask
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from app.extensions import csrf, db, login_manager, migrate
 from app.routes import register_blueprints
 from config import DevelopmentConfig, config_by_name
+
+
+@event.listens_for(Engine, "connect")
+def _set_sqlite_pragma(dbapi_connection, connection_record):
+    """Enable SQLite foreign key constraint enforcement."""
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 def create_app(config_name=None, test_config=None):
@@ -29,6 +41,9 @@ def create_app(config_name=None, test_config=None):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+
+    # Import models so SQLAlchemy and Flask-Migrate register all tables.
+    from app import models  # noqa: F401
 
     @login_manager.user_loader
     def load_user(user_id):
