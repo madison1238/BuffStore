@@ -1,7 +1,8 @@
 import os
 import sqlite3
 
-from flask import Flask
+import click
+from flask import Flask, render_template
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
@@ -40,15 +41,60 @@ def create_app(config_name=None, test_config=None):
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please log in to access this page."
+    login_manager.login_message_category = "warning"
     csrf.init_app(app)
 
     # Import models so SQLAlchemy and Flask-Migrate register all tables.
     from app import models  # noqa: F401
+    from app.models import ROLE_ADMIN, User
+    from app.services.auth_service import normalize_email
 
     @login_manager.user_loader
     def load_user(user_id):
-        # Replaced in Phase 2 once the User model is implemented.
-        return None
+        try:
+            user = db.session.get(User, int(user_id))
+        except (TypeError, ValueError):
+            return None
+        if user is None or not user.is_active:
+            return None
+        return user
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("errors/403.html"), 403
+
+    @app.cli.command("create-admin")
+    @click.option("--name", prompt="Admin name", help="Full name of the administrator.")
+    @click.option("--email", prompt="Admin email", help="Email address of the administrator.")
+    @click.option(
+        "--password",
+        prompt=True,
+        hide_input=True,
+        confirmation_prompt=True,
+        help="Password for the administrator account.",
+    )
+    def create_admin(name, email, password):
+        """Create an initial administrator account without hardcoding credentials."""
+        normalized_email = normalize_email(email)
+        if len(password) < 8:
+            raise click.ClickException("Password must be at least 8 characters long.")
+        if User.query.filter_by(email=normalized_email).first() is not None:
+            raise click.ClickException(
+                f"A user with email '{normalized_email}' already exists."
+            )
+
+        admin = User(
+            name=name.strip(),
+            email=normalized_email,
+            role=ROLE_ADMIN,
+            is_active=True,
+        )
+        admin.set_password(password)
+        db.session.add(admin)
+        db.session.commit()
+        click.echo(f"Administrator account created for {normalized_email}.")
 
     register_blueprints(app)
 

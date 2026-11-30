@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Dashboard | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="dashboard-card">
+    <h1>Administrator Dashboard</h1>
+    <p>Welcome, <strong>{{ current_user.name }}</strong> ({{ current_user.email }}).</p>
+    <p class="subtitle-left">
+        You are signed in with administrator privileges. Inventory management, order processing, pickup verification, customer accounts, and analytics will appear here.
+    </p>
+</section>
+{% endblock %}

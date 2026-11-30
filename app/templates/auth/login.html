@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Log In | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>Log In</h1>
+    <p class="form-intro">Sign in with your Buff Shop email and password.</p>
+
+    <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+            {{ form.email.label }}
+            {{ form.email(class="form-control", placeholder="you@campus.edu") }}
+            {% for error in form.email.errors %}
+                <span class="field-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password(class="form-control") }}
+            {% for error in form.password.errors %}
+                <span class="field-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            {{ form.submit(class="btn btn-primary") }}
+        </div>
+    </form>
+
+    <p class="auth-switch">
+        New customer? <a href="{{ url_for('auth.register') }}">Create an account</a>.
+    </p>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Register | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>Create Customer Account</h1>
+    <p class="form-intro">Register to browse the catalog, manage your cart, and place pickup orders.</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+            {{ form.name.label }}
+            {{ form.name(class="form-control", placeholder="Jane Buff") }}
+            {% for error in form.name.errors %}
+                <span class="field-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.email.label }}
+            {{ form.email(class="form-control", placeholder="jane@campus.edu") }}
+            {% for error in form.email.errors %}
+                <span class="field-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password(class="form-control", placeholder="At least 8 characters") }}
+            {% for error in form.password.errors %}
+                <span class="field-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.confirm_password.label }}
+            {{ form.confirm_password(class="form-control", placeholder="Re-enter password") }}
+            {% for error in form.confirm_password.errors %}
+                <span class="field-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            {{ form.submit(class="btn btn-primary") }}
+        </div>
+    </form>
+
+    <p class="auth-switch">
+        Already have an account? <a href="{{ url_for('auth.login') }}">Log in here</a>.
+    </p>
+</section>
+{% endblock %}

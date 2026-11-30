@@ -12,6 +12,20 @@
             <a href="{{ url_for('main.index') }}" class="brand">The Buff Shop</a>
             <nav class="main-nav" aria-label="Primary Navigation">
                 <a href="{{ url_for('main.index') }}">Home</a>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_admin %}
+                        <a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a>
+                    {% else %}
+                        <a href="{{ url_for('customer.dashboard') }}">Customer Dashboard</a>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="nav-logout-btn">Log Out ({{ current_user.name }})</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}">Log In</a>
+                    <a href="{{ url_for('auth.register') }}">Register</a>
+                {% endif %}
             </nav>
         </div>
     </header>
