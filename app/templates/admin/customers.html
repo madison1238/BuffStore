@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Accounts | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Customer Accounts</h1>
+        <p class="subtitle-left">View registered customers and enable or disable account access.</p>
+    </div>
+</section>
+
+{% if customers %}
+    <div class="cart-container">
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Registered</th>
+                    <th>Orders</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                    <tr>
+                        <td><strong>{{ customer.name }}</strong></td>
+                        <td>{{ customer.email }}</td>
+                        <td>{{ customer.created_at.strftime("%Y-%m-%d") }}</td>
+                        <td>{{ customer.orders.count() }}</td>
+                        <td>
+                            {% if customer.is_active %}
+                                <span class="stock-badge stock-in-stock">Enabled</span>
+                            {% else %}
+                                <span class="stock-badge stock-out-of-stock">Disabled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if customer.is_active %}
+                                <form method="POST" action="{{ url_for('admin.customer_disable', user_id=customer.id) }}" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-small btn-danger">Disable</button>
+                                </form>
+                            {% else %}
+                                <form method="POST" action="{{ url_for('admin.customer_enable', user_id=customer.id) }}" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-small btn-primary">Enable</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>No customer accounts registered yet.</p>
+    </div>
+{% endif %}
+{% endblock %}

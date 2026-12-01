@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Order {{ order.order_number }} | The Buff Shop{% endblock %}
+
+{% block content %}
+<p class="breadcrumb">
+    <a href="{{ url_for('admin.orders') }}">&larr; Back to Orders</a>
+</p>
+
+<section class="detail-card order-detail-card">
+    <div class="order-header">
+        <div>
+            <h1>Order {{ order.order_number }}</h1>
+            <p class="subtitle-left">
+                Customer: <strong>{{ order.customer.name }}</strong> ({{ order.customer.email }})<br>
+                Placed: {{ order.created_at.strftime("%Y-%m-%d %H:%M UTC") }}
+            </p>
+        </div>
+        <span class="status-badge status-{{ order.status|lower|replace(' ', '-') }}">
+            {{ order.status }}
+        </span>
+    </div>
+
+    <h2>Order Items</h2>
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Unit Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td>{{ item.product_name }}</td>
+                    <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>${{ "%.2f"|format(item.subtotal) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="cart-summary">
+        <div class="summary-row summary-total">
+            <span>Order Total:</span>
+            <strong>${{ "%.2f"|format(order.total_amount) }}</strong>
+        </div>
+    </div>
+
+    <div class="admin-status-actions">
+        <h2>Update Order Status</h2>
+        {% if allowed_statuses %}
+            <div class="table-actions">
+                {% for next_status in allowed_statuses %}
+                    <form method="POST" action="{{ url_for('admin.order_update_status', order_id=order.id) }}" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="status" value="{{ next_status }}">
+                        <button
+                            type="submit"
+                            class="btn {% if next_status == 'Cancelled' %}btn-danger{% else %}btn-primary{% endif %}"
+                        >
+                            {% if next_status == 'Cancelled' %}
+                                Cancel Order &amp; Restore Inventory
+                            {% else %}
+                                Mark as {{ next_status }}
+                            {% endif %}
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="subtitle-left">
+                This order is <strong>{{ order.status }}</strong> and cannot be modified further.
+                {% if order.inventory_restored %}Inventory has been restored.{% endif %}
+            </p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

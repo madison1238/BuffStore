@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Management | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Inventory Management</h1>
+        <p class="subtitle-left">Add, update, and deactivate bookstore products.</p>
+    </div>
+    <a href="{{ url_for('admin.inventory_new') }}" class="btn btn-primary">Add New Product</a>
+</section>
+
+{% if products %}
+    <div class="cart-container">
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Stock Status</th>
+                    <th>Offering Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong></td>
+                        <td>{{ product.category }}</td>
+                        <td>${{ "%.2f"|format(product.price) }}</td>
+                        <td>{{ product.inventory_quantity }}</td>
+                        <td>
+                            <span class="stock-badge stock-{{ product.stock_status|lower|replace(' ', '-') }}">
+                                {{ product.stock_status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if product.is_active %}
+                                <span class="stock-badge stock-in-stock">Active</span>
+                            {% else %}
+                                <span class="stock-badge stock-out-of-stock">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="{{ url_for('admin.inventory_edit', product_id=product.id) }}" class="btn btn-small btn-secondary">
+                                    Edit
+                                </a>
+                                {% if product.is_active %}
+                                    <form method="POST" action="{{ url_for('admin.inventory_deactivate', product_id=product.id) }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-small btn-danger">Deactivate</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ url_for('admin.inventory_activate', product_id=product.id) }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-small btn-primary">Activate</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>No products in inventory yet.</p>
+        <a href="{{ url_for('admin.inventory_new') }}" class="btn btn-primary">Add First Product</a>
+    </div>
+{% endif %}
+{% endblock %}

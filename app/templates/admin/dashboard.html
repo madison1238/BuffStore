@@ -7,7 +7,12 @@
     <h1>Administrator Dashboard</h1>
     <p>Welcome, <strong>{{ current_user.name }}</strong> ({{ current_user.email }}).</p>
     <p class="subtitle-left">
-        You are signed in with administrator privileges. Inventory management, order processing, pickup verification, customer accounts, and analytics will appear here.
+        Manage bookstore inventory, process customer orders, and administer customer accounts.
     </p>
+    <div class="dashboard-actions">
+        <a href="{{ url_for('admin.inventory') }}" class="btn btn-primary">Manage Inventory</a>
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-secondary">Manage Orders</a>
+        <a href="{{ url_for('admin.customers') }}" class="btn btn-secondary">Manage Customers</a>
+    </div>
 </section>
 {% endblock %}
