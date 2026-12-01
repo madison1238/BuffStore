@@ -9,11 +9,11 @@ from app.models import (
     ORDER_STATUS_READY,
     ROLE_CUSTOMER,
     VALID_ORDER_STATUSES,
-    Notification,
     Order,
     Product,
     User,
 )
+from app.services.notification_service import create_low_stock_notification
 
 ALLOWED_STATUS_TRANSITIONS = {
     ORDER_STATUS_PLACED: (ORDER_STATUS_PREPARING, ORDER_STATUS_CANCELLED),
@@ -40,16 +40,9 @@ def create_product(name, description, price, category, inventory_quantity, is_ac
         is_active=bool(is_active),
     )
     db.session.add(product)
+    db.session.flush()
     if product.is_active and product.inventory_quantity < 5:
-        db.session.add(
-            Notification(
-                notification_type="low_stock",
-                message=(
-                    f"Low inventory alert: '{product.name}' has "
-                    f"{product.inventory_quantity} unit(s) remaining."
-                ),
-            )
-        )
+        create_low_stock_notification(product)
     db.session.commit()
     return product
 
@@ -65,15 +58,7 @@ def update_product(product, name, description, price, category, inventory_quanti
     product.is_active = bool(is_active)
 
     if product.is_active and product.inventory_quantity < 5 and previous_qty >= 5:
-        db.session.add(
-            Notification(
-                notification_type="low_stock",
-                message=(
-                    f"Low inventory alert: '{product.name}' has "
-                    f"{product.inventory_quantity} unit(s) remaining."
-                ),
-            )
-        )
+        create_low_stock_notification(product)
     db.session.commit()
     return product
 
@@ -146,3 +131,38 @@ def set_customer_active_status(user, is_active):
     db.session.commit()
     state_label = "enabled" if user.is_active else "disabled"
     return True, f"Customer account '{user.email}' has been {state_label}."
+
+
+def verify_pickup_code(pickup_code):
+    """Verify a customer's pickup code and mark an eligible order as Picked Up.
+
+    Returns (order_or_none, message).
+    """
+    cleaned_code = (pickup_code or "").strip().upper()
+    if not cleaned_code:
+        return None, "Please enter a pickup verification code."
+
+    order = Order.query.filter_by(pickup_code=cleaned_code).first()
+    if order is None:
+        return None, f"No order found matching pickup code '{cleaned_code}'."
+
+    if order.status == ORDER_STATUS_PICKED_UP:
+        return None, (
+            f"Order {order.order_number} has already been picked up. "
+            "Pickup codes cannot be reused."
+        )
+
+    if order.status == ORDER_STATUS_CANCELLED:
+        return None, (
+            f"Order {order.order_number} was cancelled and cannot be picked up."
+        )
+
+    if order.status != ORDER_STATUS_READY:
+        return None, (
+            f"Order {order.order_number} is currently '{order.status}' and must be "
+            "'Ready for Pick Up' before pickup verification."
+        )
+
+    order.status = ORDER_STATUS_PICKED_UP
+    db.session.commit()
+    return order, f"Pickup verified! Order {order.order_number} is now marked as Picked Up."

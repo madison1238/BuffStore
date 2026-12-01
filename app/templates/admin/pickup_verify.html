@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Pickup Verification | The Buff Shop{% endblock %}
+
+{% block content %}
+<p class="breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">&larr; Back to Dashboard</a>
+</p>
+
+<section class="auth-card form-card-wide">
+    <h1>Pickup Verification</h1>
+    <p class="form-intro">
+        Enter the customer's pickup verification code to confirm their order and mark it as Picked Up.
+    </p>
+
+    <form method="POST" action="{{ url_for('admin.pickup_verify') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="pickup_code">Pickup Verification Code</label>
+            <input
+                type="text"
+                id="pickup_code"
+                name="pickup_code"
+                class="form-control"
+                placeholder="e.g. BUFF-1A2B3C"
+                required
+            >
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Verify &amp; Complete Pickup</button>
+        </div>
+    </form>
+
+    {% if verified_order %}
+        <div class="pickup-verified-card">
+            <h2>Verified Order: {{ verified_order.order_number }}</h2>
+            <p>
+                <strong>Customer:</strong> {{ verified_order.customer.name }} ({{ verified_order.customer.email }})<br>
+                <strong>Status:</strong> {{ verified_order.status }}<br>
+                <strong>Total Due at Counter:</strong> ${{ "%.2f"|format(verified_order.total_amount) }}
+            </p>
+            <a href="{{ url_for('admin.order_detail', order_id=verified_order.id) }}" class="btn btn-secondary">
+                View Order Details
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -3,16 +3,150 @@
 {% block title %}Administrator Dashboard | The Buff Shop{% endblock %}
 
 {% block content %}
-<section class="dashboard-card">
-    <h1>Administrator Dashboard</h1>
-    <p>Welcome, <strong>{{ current_user.name }}</strong> ({{ current_user.email }}).</p>
-    <p class="subtitle-left">
-        Manage bookstore inventory, process customer orders, and administer customer accounts.
-    </p>
+<section class="page-header">
+    <div>
+        <h1>Administrator Dashboard</h1>
+        <p class="subtitle-left">Store analytics, pickup verification, low-stock alerts, and notifications.</p>
+    </div>
     <div class="dashboard-actions">
-        <a href="{{ url_for('admin.inventory') }}" class="btn btn-primary">Manage Inventory</a>
-        <a href="{{ url_for('admin.orders') }}" class="btn btn-secondary">Manage Orders</a>
-        <a href="{{ url_for('admin.customers') }}" class="btn btn-secondary">Manage Customers</a>
+        <a href="{{ url_for('admin.pickup_verify') }}" class="btn btn-primary">Verify Pickup Code</a>
+        <a href="{{ url_for('admin.inventory') }}" class="btn btn-secondary">Inventory</a>
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-secondary">Orders</a>
+        <a href="{{ url_for('admin.customers') }}" class="btn btn-secondary">Customers</a>
     </div>
 </section>
+
+<section class="stats-grid" aria-label="Store Analytics Summary">
+    <div class="stat-card">
+        <span class="stat-label">Total Revenue</span>
+        <strong class="stat-value">${{ "%.2f"|format(total_revenue) }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Total Orders</span>
+        <strong class="stat-value">{{ total_orders }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Low-Stock Items (&lt; 5)</span>
+        <strong class="stat-value">{{ low_stock_products|length }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Unread Notifications</span>
+        <strong class="stat-value">{{ unread_count }}</strong>
+    </div>
+</section>
+
+<div class="admin-grid">
+    <section class="dashboard-card">
+        <h2>Quick Pickup Verification</h2>
+        <p class="subtitle-left">Enter a customer's pickup code to complete an order marked Ready for Pick Up.</p>
+        <form method="POST" action="{{ url_for('admin.pickup_verify') }}" class="filter-bar compact-bar">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="filter-search">
+                <label for="dashboard_pickup_code" class="sr-only">Pickup Code</label>
+                <input
+                    type="text"
+                    id="dashboard_pickup_code"
+                    name="pickup_code"
+                    placeholder="Enter pickup code (e.g. BUFF-1A2B3C)"
+                    class="form-control"
+                    required
+                >
+            </div>
+            <button type="submit" class="btn btn-primary">Verify Pickup</button>
+        </form>
+    </section>
+
+    <section class="dashboard-card">
+        <div class="section-header-inline">
+            <h2>Notifications</h2>
+            {% if unread_count > 0 %}
+                <form method="POST" action="{{ url_for('admin.notifications_mark_all_read') }}" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-small btn-secondary">Mark All Read</button>
+                </form>
+            {% endif %}
+        </div>
+
+        {% if notifications %}
+            <ul class="notification-list">
+                {% for notif in notifications %}
+                    <li class="notification-item {% if not notif.is_read %}notification-unread{% endif %}">
+                        <div>
+                            <span class="category-tag">{{ notif.notification_type|replace('_', ' ')|title }}</span>
+                            <p class="notification-msg">{{ notif.message }}</p>
+                            <span class="notification-time">{{ notif.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</span>
+                        </div>
+                        {% if not notif.is_read %}
+                            <form method="POST" action="{{ url_for('admin.notification_mark_read', notification_id=notif.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-small btn-secondary">Mark Read</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="subtitle-left">No notifications yet.</p>
+        {% endif %}
+    </section>
+</div>
+
+<div class="admin-grid">
+    <section class="dashboard-card">
+        <h2>Top 5 Best-Selling Products</h2>
+        {% if top_products %}
+            <div class="bar-chart">
+                {% for item in top_products %}
+                    <div class="bar-row">
+                        <div class="bar-label-row">
+                            <strong>{{ item.product_name }}</strong>
+                            <span>{{ item.units_sold }} sold (${{ "%.2f"|format(item.revenue) }})</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" style="width: {{ item.bar_percent }}%;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="subtitle-left">No sales data available yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="dashboard-card">
+        <h2>Low-Stock Inventory (&lt; 5 Units)</h2>
+        {% if low_stock_products %}
+            <table class="cart-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in low_stock_products %}
+                        <tr>
+                            <td><strong>{{ product.name }}</strong></td>
+                            <td>{{ product.inventory_quantity }}</td>
+                            <td>
+                                <span class="stock-badge stock-{{ product.stock_status|lower|replace(' ', '-') }}">
+                                    {{ product.stock_status }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin.inventory_edit', product_id=product.id) }}" class="btn btn-small btn-secondary">
+                                    Restock
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="subtitle-left">All active products have 5 or more units in stock.</p>
+        {% endif %}
+    </section>
+</div>
 {% endblock %}

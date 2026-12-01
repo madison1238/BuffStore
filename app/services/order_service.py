@@ -7,12 +7,15 @@ from app.models import (
     ORDER_STATUS_PLACED,
     ROLE_CUSTOMER,
     CartItem,
-    Notification,
     Order,
     OrderItem,
     Product,
 )
 from app.services.cart_service import get_or_create_cart
+from app.services.notification_service import (
+    create_low_stock_notification,
+    create_new_order_notification,
+)
 
 
 def _generate_unique_order_number():
@@ -103,25 +106,9 @@ def place_order(user):
             db.session.add(order_item)
 
             if new_inventory < 5:
-                db.session.add(
-                    Notification(
-                        notification_type="low_stock",
-                        message=(
-                            f"Low inventory alert: '{product.name}' has "
-                            f"{new_inventory} unit(s) remaining."
-                        ),
-                    )
-                )
+                create_low_stock_notification(product)
 
-        db.session.add(
-            Notification(
-                notification_type="new_order",
-                message=(
-                    f"New order {order.order_number} placed by {user.name} "
-                    f"(${order.total_amount:.2f})."
-                ),
-            )
-        )
+        create_new_order_notification(order, user.name)
 
         CartItem.query.filter_by(cart_id=cart.id).delete()
         db.session.commit()

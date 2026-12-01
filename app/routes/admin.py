@@ -14,6 +14,14 @@ from app.services.admin_service import (
     set_product_active_status,
     update_order_status,
     update_product,
+    verify_pickup_code,
+)
+from app.services.analytics_service import get_dashboard_analytics
+from app.services.notification_service import (
+    get_unread_notification_count,
+    list_notifications,
+    mark_all_notifications_read,
+    mark_notification_read,
 )
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -22,8 +30,16 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 @admin_bp.route("/dashboard")
 @admin_required
 def dashboard():
-    """Render the administrator landing page."""
-    return render_template("admin/dashboard.html")
+    """Render the administrator dashboard with analytics, notifications, and pickup verification."""
+    analytics = get_dashboard_analytics()
+    notifications = list_notifications(limit=20)
+    unread_count = get_unread_notification_count()
+    return render_template(
+        "admin/dashboard.html",
+        **analytics,
+        notifications=notifications,
+        unread_count=unread_count,
+    )
 
 
 @admin_bp.route("/inventory")
@@ -194,3 +210,33 @@ def customer_disable(user_id):
     success, message = set_customer_active_status(user, False)
     flash(message, "info" if success else "danger")
     return redirect(url_for("admin.customers"))
+
+
+@admin_bp.route("/pickup", methods=["GET", "POST"])
+@admin_required
+def pickup_verify():
+    """Verify a customer's pickup code and mark the order as Picked Up."""
+    verified_order = None
+    if request.method == "POST":
+        pickup_code = request.form.get("pickup_code", "")
+        verified_order, message = verify_pickup_code(pickup_code)
+        flash(message, "success" if verified_order else "danger")
+
+    return render_template("admin/pickup_verify.html", verified_order=verified_order)
+
+
+@admin_bp.route("/notifications/<int:notification_id>/read", methods=["POST"])
+@admin_required
+def notification_mark_read(notification_id):
+    """Mark a single administrator notification as read."""
+    mark_notification_read(notification_id)
+    return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/notifications/read-all", methods=["POST"])
+@admin_required
+def notifications_mark_all_read():
+    """Mark all administrator notifications as read."""
+    mark_all_notifications_read()
+    flash("All notifications marked as read.", "info")
+    return redirect(url_for("admin.dashboard"))
