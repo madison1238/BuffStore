@@ -105,6 +105,57 @@ def create_app(config_name=None, test_config=None):
         db.session.commit()
         click.echo(f"Administrator account created for {normalized_email}.")
 
+    @app.cli.command("create-dev-admin")
+    def create_dev_admin():
+        """Create a test administrator account for local development only."""
+        env_name = (os.environ.get("FLASK_ENV") or "development").lower()
+        if not app.debug and (app.testing or env_name != "development"):
+            raise click.ClickException(
+                "The create-dev-admin command is only available in development mode."
+            )
+
+        dev_email = normalize_email("admin@email")
+        existing = User.query.filter_by(email=dev_email).first()
+        if existing is not None:
+            click.echo(
+                f"Account '{dev_email}' already exists. No changes were made."
+            )
+            return
+
+        admin = User(
+            name="Test Administrator",
+            email=dev_email,
+            role=ROLE_ADMIN,
+            is_active=True,
+        )
+        admin.set_password("admin123")
+        db.session.add(admin)
+        db.session.commit()
+        click.echo(f"Development administrator account created for '{dev_email}'.")
+
+    @app.cli.command("seed-db")
+    def seed_db():
+        """Seed the development database with sample users, products, and orders."""
+        env_name = (os.environ.get("FLASK_ENV") or "development").lower()
+        if not app.debug and (app.testing or env_name != "development"):
+            raise click.ClickException(
+                "The seed-db command is only available in development mode."
+            )
+
+        from app.seed import SEED_CUSTOMERS, seed_development_data
+
+        summary = seed_development_data()
+        click.echo(
+            f"Seed complete: admin={summary['admin_email']} "
+            f"(created={summary['admin_created']}), "
+            f"customers_created={summary['customers_created']}, "
+            f"products_created={summary['products_created']}, "
+            f"orders_created={summary['orders_created']}."
+        )
+        click.echo("Development customer accounts:")
+        for cust in SEED_CUSTOMERS:
+            click.echo(f"  - {cust['email']} / {cust['password']}")
+
     register_blueprints(app)
 
     return app

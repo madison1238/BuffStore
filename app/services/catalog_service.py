@@ -1,6 +1,12 @@
 from app.models import Product
 
-CATALOG_CATEGORIES = ("Textbooks", "Clothing", "Lab Supplies")
+CATALOG_CATEGORIES = (
+    "Textbooks",
+    "Buff Apparel",
+    "Devices",
+    "Clothing",
+    "Lab Supplies",
+)
 
 
 def list_active_products(search_query=None, category=None):

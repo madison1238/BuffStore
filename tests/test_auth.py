@@ -189,6 +189,56 @@ class AuthAndAuthorizationTestCase(unittest.TestCase):
         self.assertEqual(admin.role, ROLE_ADMIN)
         self.assertTrue(admin.check_password("AdminSecret123!"))
 
+    def test_create_dev_admin_cli_command_and_duplicate_prevention(self):
+        # Blocked when DEBUG is False (non-development)
+        prod_runner = self.app.test_cli_runner()
+        blocked = prod_runner.invoke(args=["create-dev-admin"])
+        self.assertNotEqual(blocked.exit_code, 0)
+        self.assertIn("only available in development mode", blocked.output)
+
+        # Allowed when DEBUG is True (development)
+        self.app.config["DEBUG"] = True
+        self.app.debug = True
+        dev_runner = self.app.test_cli_runner()
+        created = dev_runner.invoke(args=["create-dev-admin"])
+        self.assertEqual(created.exit_code, 0)
+        self.assertIn("Development administrator account created", created.output)
+
+        admin = User.query.filter_by(email="admin@email").first()
+        self.assertIsNotNone(admin)
+        self.assertEqual(admin.role, ROLE_ADMIN)
+        self.assertTrue(admin.is_active)
+        self.assertTrue(admin.check_password("admin123"))
+
+        # Duplicate invocation does not overwrite or fail
+        admin.set_password("CustomPass999!")
+        db.session.commit()
+        duplicate = dev_runner.invoke(args=["create-dev-admin"])
+        self.assertEqual(duplicate.exit_code, 0)
+        self.assertIn("already exists", duplicate.output)
+        db.session.refresh(admin)
+        self.assertTrue(admin.check_password("CustomPass999!"))
+
+        # Reset password back to test login and dashboard access
+        admin.set_password("admin123")
+        db.session.commit()
+        login_resp = self.client.post(
+            "/auth/login",
+            data={"email": "admin@email", "password": "admin123"},
+            follow_redirects=True,
+        )
+        self.assertEqual(login_resp.status_code, 200)
+        self.assertIn(b"Administrator Dashboard", login_resp.data)
+
+        # Ordinary customer cannot access admin routes
+        self.client.post("/auth/logout")
+        self._create_user("normal@campus.edu", "Password123!", role=ROLE_CUSTOMER)
+        self.client.post(
+            "/auth/login",
+            data={"email": "normal@campus.edu", "password": "Password123!"},
+        )
+        self.assertEqual(self.client.get("/admin/dashboard").status_code, 403)
+
 
 if __name__ == "__main__":
     unittest.main()
