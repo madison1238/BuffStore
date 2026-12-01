@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_number }} | The Buff Shop{% endblock %}
+
+{% block content %}
+<p class="breadcrumb">
+    <a href="{{ url_for('customer.orders') }}">&larr; Back to My Orders</a>
+</p>
+
+<section class="detail-card order-detail-card">
+    <div class="order-header">
+        <div>
+            <h1>Order {{ order.order_number }}</h1>
+            <p class="subtitle-left">Placed on {{ order.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</p>
+        </div>
+        <span class="status-badge status-{{ order.status|lower|replace(' ', '-') }}">
+            {{ order.status }}
+        </span>
+    </div>
+
+    <div class="pickup-code-box">
+        <span class="pickup-label">Pickup Verification Code</span>
+        <strong class="pickup-code-value">{{ order.pickup_code }}</strong>
+        <p class="pickup-help">
+            Present this code and pay in person when picking up your order at The Buff Shop.
+        </p>
+    </div>
+
+    <h2>Order Items</h2>
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Unit Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td>{{ item.product_name }}</td>
+                    <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>${{ "%.2f"|format(item.subtotal) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="cart-summary">
+        <div class="summary-row summary-total">
+            <span>Order Total (Pay at Pickup):</span>
+            <strong>${{ "%.2f"|format(order.total_amount) }}</strong>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Order Checkout</h1>
+        <p class="subtitle-left">Review your order details before submitting for campus pickup.</p>
+    </div>
+    <a href="{{ url_for('customer.view_cart') }}" class="btn btn-secondary">Back to Cart</a>
+</section>
+
+<div class="cart-container">
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Unit Price</th>
+                <th>Quantity</th>
+                <th>Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.product.name }}</strong>
+                        <div class="cart-item-meta">{{ item.product.category }}</div>
+                    </td>
+                    <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>${{ "%.2f"|format(item.line_total) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="payment-notice">
+        <strong>Payment Method: Pay In Person at Pickup</strong>
+        <p>
+            No online payment is required. Please pay in person at The Buff Shop counter when you pick up your order.
+        </p>
+    </div>
+
+    <div class="cart-summary">
+        <div class="summary-row">
+            <span>Total Items:</span>
+            <strong>{{ total_items }}</strong>
+        </div>
+        <div class="summary-row summary-total">
+            <span>Order Total:</span>
+            <strong>${{ "%.2f"|format(subtotal) }}</strong>
+        </div>
+        <form method="POST" action="{{ url_for('customer.checkout') }}" class="checkout-submit-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-full">Place Order for Pickup</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

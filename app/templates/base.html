@@ -18,6 +18,7 @@
                     {% else %}
                         <a href="{{ url_for('customer.catalog') }}">Catalog</a>
                         <a href="{{ url_for('customer.view_cart') }}">Cart</a>
+                        <a href="{{ url_for('customer.orders') }}">My Orders</a>
                         <a href="{{ url_for('customer.dashboard') }}">Dashboard</a>
                     {% endif %}
                     <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout-form">

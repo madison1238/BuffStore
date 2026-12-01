@@ -15,6 +15,11 @@ from app.services.catalog_service import (
     get_active_product,
     list_active_products,
 )
+from app.services.order_service import (
+    get_customer_order,
+    get_customer_orders,
+    place_order,
+)
 
 customer_bp = Blueprint("customer", __name__, url_prefix="/customer")
 
@@ -114,3 +119,53 @@ def cart_remove(item_id):
     success, message = remove_from_cart(current_user, item_id)
     flash(message, "info" if success else "danger")
     return redirect(url_for("customer.view_cart"))
+
+
+@customer_bp.route("/checkout", methods=["GET", "POST"])
+@customer_required
+def checkout():
+    """Review cart and submit an order for in-person pickup."""
+    summary = get_cart_summary(current_user)
+    if not summary["items"]:
+        flash("Your shopping cart is empty. Add items before checking out.", "info")
+        return redirect(url_for("customer.view_cart"))
+
+    if request.method == "POST":
+        try:
+            order, error = place_order(current_user)
+        except Exception:
+            flash(
+                "An unexpected error occurred while placing your order. No changes were saved.",
+                "danger",
+            )
+            return redirect(url_for("customer.view_cart"))
+
+        if error:
+            flash(error, "danger")
+            return redirect(url_for("customer.view_cart"))
+
+        flash(
+            f"Order {order.order_number} placed successfully! Present pickup code {order.pickup_code} at the bookstore.",
+            "success",
+        )
+        return redirect(url_for("customer.order_detail", order_id=order.id))
+
+    return render_template("customer/checkout.html", **summary)
+
+
+@customer_bp.route("/orders")
+@customer_required
+def orders():
+    """Display the authenticated customer's order history."""
+    customer_orders = get_customer_orders(current_user)
+    return render_template("customer/orders.html", orders=customer_orders)
+
+
+@customer_bp.route("/orders/<int:order_id>")
+@customer_required
+def order_detail(order_id):
+    """Display details and pickup verification code for a single customer order."""
+    order = get_customer_order(current_user, order_id)
+    if order is None:
+        abort(404)
+    return render_template("customer/order_detail.html", order=order)
