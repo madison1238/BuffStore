@@ -183,6 +183,54 @@ class EndToEndWorkflowTestCase(unittest.TestCase):
         self.assertEqual(resp.status_code, 404)
         self.assertIn(b"Page Not Found", resp.data)
 
+    def test_homepage_navigation_for_guest_customer_and_admin(self):
+        # Unauthenticated visitor sees Login and Register links and can open both pages
+        guest_home = self.client.get("/")
+        self.assertEqual(guest_home.status_code, 200)
+        self.assertIn(b'href="/auth/login"', guest_home.data)
+        self.assertIn(b'href="/auth/register"', guest_home.data)
+        self.assertEqual(self.client.get("/auth/login").status_code, 200)
+        self.assertEqual(self.client.get("/auth/register").status_code, 200)
+
+        # Register and log in as customer -> sees customer navigation
+        self.client.post(
+            "/auth/register",
+            data={
+                "name": "Nav Customer",
+                "email": "navcust@campus.edu",
+                "password": "Password123!",
+                "confirm_password": "Password123!",
+            },
+            follow_redirects=True,
+        )
+        self.client.post(
+            "/auth/login",
+            data={"email": "navcust@campus.edu", "password": "Password123!"},
+            follow_redirects=True,
+        )
+        cust_home = self.client.get("/")
+        self.assertIn(b'href="/customer/catalog"', cust_home.data)
+        self.assertIn(b'href="/customer/cart"', cust_home.data)
+        self.assertIn(b'href="/customer/orders"', cust_home.data)
+        self.assertIn(b'action="/auth/logout"', cust_home.data)
+        self.assertNotIn(b'href="/admin/dashboard"', cust_home.data)
+
+        # Logout returns to homepage
+        logout_resp = self.client.post("/auth/logout", follow_redirects=False)
+        self.assertEqual(logout_resp.status_code, 302)
+        self.assertTrue(logout_resp.headers["Location"].endswith("/"))
+
+        # Log in as admin -> sees admin navigation
+        self.client.post(
+            "/auth/login",
+            data={"email": "admin@campus.edu", "password": "AdminPass123!"},
+            follow_redirects=True,
+        )
+        admin_home = self.client.get("/")
+        self.assertIn(b'href="/admin/dashboard"', admin_home.data)
+        self.assertIn(b'action="/auth/logout"', admin_home.data)
+        self.assertNotIn(b'href="/customer/cart"', admin_home.data)
+
 
 if __name__ == "__main__":
     unittest.main()
