@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Product Catalog | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Product Catalog</h1>
+        <p class="subtitle-left">Browse textbooks, clothing, and lab supplies available for campus pickup.</p>
+    </div>
+    <a href="{{ url_for('customer.view_cart') }}" class="btn btn-secondary">View Cart</a>
+</section>
+
+<form method="GET" action="{{ url_for('customer.catalog') }}" class="filter-bar">
+    <div class="filter-group filter-search">
+        <label for="q" class="sr-only">Search products</label>
+        <input
+            type="text"
+            id="q"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Search products by name..."
+            class="form-control"
+        >
+    </div>
+    <div class="filter-group">
+        <label for="category" class="sr-only">Category</label>
+        <select id="category" name="category" class="form-control">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search_query or selected_category %}
+            <a href="{{ url_for('customer.catalog') }}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if products %}
+    <div class="product-grid">
+        {% for product in products %}
+            <article class="product-card">
+                <div class="product-card-header">
+                    <span class="category-tag">{{ product.category }}</span>
+                    <span class="stock-badge stock-{{ product.stock_status|lower|replace(' ', '-') }}">
+                        {{ product.stock_status }}
+                    </span>
+                </div>
+                <h2 class="product-title">
+                    <a href="{{ url_for('customer.product_detail', product_id=product.id) }}">{{ product.name }}</a>
+                </h2>
+                <p class="product-description">
+                    {{ product.description[:120] }}{% if product.description|length > 120 %}...{% endif %}
+                </p>
+                <div class="product-meta">
+                    <span class="product-price">${{ "%.2f"|format(product.price) }}</span>
+                    <span class="product-qty">{{ product.inventory_quantity }} available</span>
+                </div>
+                <div class="product-card-actions">
+                    <a href="{{ url_for('customer.product_detail', product_id=product.id) }}" class="btn btn-secondary">
+                        Details
+                    </a>
+                    {% if product.inventory_quantity > 0 %}
+                        <form method="POST" action="{{ url_for('customer.cart_add', product_id=product.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="quantity" value="1">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button type="submit" class="btn btn-primary">Add to Cart</button>
+                        </form>
+                    {% else %}
+                        <button type="button" class="btn btn-disabled" disabled>Out of Stock</button>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>No products matched your search or filter criteria.</p>
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-secondary">Show All Products</a>
+    </div>
+{% endif %}
+{% endblock %}

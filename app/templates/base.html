@@ -16,7 +16,9 @@
                     {% if current_user.is_admin %}
                         <a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a>
                     {% else %}
-                        <a href="{{ url_for('customer.dashboard') }}">Customer Dashboard</a>
+                        <a href="{{ url_for('customer.catalog') }}">Catalog</a>
+                        <a href="{{ url_for('customer.view_cart') }}">Cart</a>
+                        <a href="{{ url_for('customer.dashboard') }}">Dashboard</a>
                     {% endif %}
                     <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

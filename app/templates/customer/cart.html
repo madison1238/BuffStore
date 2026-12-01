@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Cart | The Buff Shop{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Shopping Cart</h1>
+        <p class="subtitle-left">Review your selected items before checkout.</p>
+    </div>
+    <a href="{{ url_for('customer.catalog') }}" class="btn btn-secondary">Continue Shopping</a>
+</section>
+
+{% if items %}
+    <div class="cart-container">
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Unit Price</th>
+                    <th>Quantity</th>
+                    <th>Line Total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.product.name }}</strong>
+                            <div class="cart-item-meta">
+                                {{ item.product.category }} &bull;
+                                {% if not item.product.is_active %}
+                                    <span class="stock-badge stock-out-of-stock">Unavailable</span>
+                                {% else %}
+                                    <span class="stock-badge stock-{{ item.product.stock_status|lower|replace(' ', '-') }}">
+                                        {{ item.product.inventory_quantity }} in stock
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                        <td>
+                            <div class="qty-controls">
+                                <form method="POST" action="{{ url_for('customer.cart_update', item_id=item.id) }}" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="quantity" value="{{ item.quantity - 1 }}">
+                                    <button type="submit" class="btn btn-small btn-secondary" aria-label="Decrease quantity of {{ item.product.name }}">-</button>
+                                </form>
+                                <span class="qty-display">{{ item.quantity }}</span>
+                                <form method="POST" action="{{ url_for('customer.cart_update', item_id=item.id) }}" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="quantity" value="{{ item.quantity + 1 }}">
+                                    <button
+                                        type="submit"
+                                        class="btn btn-small btn-secondary"
+                                        aria-label="Increase quantity of {{ item.product.name }}"
+                                        {% if not item.product.is_active or item.quantity >= item.product.inventory_quantity %}disabled{% endif %}
+                                    >+</button>
+                                </form>
+                            </div>
+                        </td>
+                        <td>${{ "%.2f"|format(item.line_total) }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('customer.cart_remove', item_id=item.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-small btn-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span>Total Items:</span>
+                <strong>{{ total_items }}</strong>
+            </div>
+            <div class="summary-row summary-total">
+                <span>Cart Subtotal:</span>
+                <strong>${{ "%.2f"|format(subtotal) }}</strong>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>Your shopping cart is empty.</p>
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-primary">Browse Catalog</a>
+    </div>
+{% endif %}
+{% endblock %}

@@ -7,7 +7,11 @@
     <h1>Customer Dashboard</h1>
     <p>Welcome, <strong>{{ current_user.name }}</strong> ({{ current_user.email }}).</p>
     <p class="subtitle-left">
-        You are signed in to your customer account. Product catalog, shopping cart, and order tracking features will appear here.
+        Browse the campus bookstore catalog, manage your shopping cart, and prepare your order for in-person pickup.
     </p>
+    <div class="dashboard-actions">
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-primary">Browse Product Catalog</a>
+        <a href="{{ url_for('customer.view_cart') }}" class="btn btn-secondary">View Shopping Cart</a>
+    </div>
 </section>
 {% endblock %}
