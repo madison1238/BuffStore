@@ -97,6 +97,16 @@ class CatalogAndCartTestCase(unittest.TestCase):
         self.assertIn(b"Safety Goggles", cat_resp.data)
         self.assertNotIn(b"Buffs Hoodie", cat_resp.data)
 
+        # Verify Buff Apparel and Devices options are present and filterable
+        self.assertIn(b'<option value="Buff Apparel"', cat_resp.data)
+        self.assertIn(b'<option value="Devices"', cat_resp.data)
+
+        apparel = self._create_product("Campus Cap", "24.50", "Buff Apparel", 5)
+        apparel_resp = self.client.get("/customer/catalog?category=Buff+Apparel")
+        self.assertEqual(apparel_resp.status_code, 200)
+        self.assertIn(apparel.name.encode(), apparel_resp.data)
+        self.assertNotIn(b"Intro to Algorithms", apparel_resp.data)
+
     def test_product_detail_and_inactive_returns_404(self):
         self._login("cust@campus.edu")
 
