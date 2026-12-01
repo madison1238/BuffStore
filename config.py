@@ -19,6 +19,8 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WTF_CSRF_ENABLED = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
 
 
 class DevelopmentConfig(Config):
@@ -39,6 +41,7 @@ class ProductionConfig(Config):
     """Production environment configuration."""
 
     DEBUG = False
+    SESSION_COOKIE_SECURE = True
 
 
 config_by_name = {

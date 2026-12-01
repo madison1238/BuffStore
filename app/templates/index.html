@@ -7,7 +7,40 @@
     <h1>Welcome to The Buff Shop</h1>
     <p class="subtitle">
         Your campus bookstore for textbooks, apparel, and lab supplies.
-        Browse inventory online and pick up your order in person.
+        Browse inventory online, place your order, and pay in person when you pick up.
     </p>
+    <div class="hero-actions">
+        {% if current_user.is_authenticated %}
+            {% if current_user.is_admin %}
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">Go to Admin Dashboard</a>
+                <a href="{{ url_for('admin.pickup_verify') }}" class="btn btn-secondary">Verify Pickup Code</a>
+            {% else %}
+                <a href="{{ url_for('customer.catalog') }}" class="btn btn-primary">Browse Catalog</a>
+                <a href="{{ url_for('customer.orders') }}" class="btn btn-secondary">My Orders</a>
+            {% endif %}
+        {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Log In</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-secondary">Create Customer Account</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="feature-grid" aria-label="Bookstore Highlights">
+    <article class="feature-card">
+        <h2>Textbooks</h2>
+        <p>Find required course textbooks and lab manuals with live inventory availability.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Campus Clothing</h2>
+        <p>Shop official Buffs hoodies, t-shirts, and campus gear.</p>
+    </article>
+    <article class="feature-card">
+        <h2>Lab Supplies</h2>
+        <p>Stock up on safety goggles, lab coats, and course essentials.</p>
+    </article>
+    <article class="feature-card">
+        <h2>In-Person Pickup</h2>
+        <p>Reserve items online with a unique pickup code and pay at the bookstore counter.</p>
+    </article>
 </section>
 {% endblock %}
